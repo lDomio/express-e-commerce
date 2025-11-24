@@ -3,15 +3,8 @@ import * as cartController from '../controllers/cartController'
 
 export const cartRoutes = Router()
 
-// getAll
-cartRoutes.get('/', cartController.getAll)
+cartRoutes.get('/:cid', cartController.getOneById)
 
-cartRoutes.get('/:pid', cartController.getOneById)
-
-// Armar dto
 cartRoutes.post('/', cartController.createCart)
 
-// Armar partial dto
-cartRoutes.put('/', cartController.updateCart)
-
-cartRoutes.delete('/:pid', cartController.deleteCart)
+cartRoutes.post('/:cid/product/:pid', cartController.addProductToCart)

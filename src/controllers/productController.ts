@@ -1,47 +1,58 @@
 import { Request, Response } from "express"
+import { CreateProductDto, ProductDto, UpdateProductDto } from "../dtos/product"
+import { ProductManager } from "../services/productService"
+
+const pm = new ProductManager()
 
 export async function getAll(req: Request, res: Response) {
   try {
-    const products: any = []
-    res.json(products)
+    const products: ProductDto[] = await pm.getAll()
+    return res.status(200).json(products)
   } catch(err) {
-    res.status(500).json({ error: 'Internal server error'})
+    return res.status(500).json({ error: 'Internal server error'})
   }
 }
 
 export async function getOneById(req: Request, res: Response) {
   try {
     const { pid } = req.params
-    const product: any = {}
-    res.json(product)
+    const product: ProductDto = await pm.getOne(pid)
+    if (!product) res.send(404).json({ error: 'Product not found'})
+    return res.send(200).json(product)
   } catch(err) {
-    res.status(500).json({ error: 'Internal server error'})
+    return res.status(500).json({ error: 'Internal server error'})
   }
 }
 
 export async function createProduct(req: Request, res: Response) {
   try {
-    const product: any = {}
-    res.json(product)
+    const product = req.body as CreateProductDto
+    const productoCreado = pm.addProduct(product)
+    return res.send(201).json(productoCreado)
   } catch(err) {
-    res.status(500).json({ error: 'Internal server error'})
+    return res.status(500).json({ error: 'Internal server error'})
   }
 }
 
 export async function updateProduct(req: Request, res: Response) {
   try {
-    const product: any = {}
-    res.json(product)
+    const { pid } = req.params
+    const product = req.body as UpdateProductDto
+    const productoActualizado = await pm.updateProduct(pid, product)
+    if (!productoActualizado) return res.status(404).json({ error: 'Product not found' })
+    return res.send(201).json(productoActualizado)
   } catch(err) {
-    res.status(500).json({ error: 'Internal server error'})
+    return res.status(500).json({ error: 'Internal server error'})
   }
 }
 
 export async function deleteProduct(req: Request, res: Response) {
   try {
-    const product: any = {}
-    res.json(product)
+    const { pid } = req.params
+    const product: ProductDto = await pm.deleteProduct(pid)
+    if (!product) res.send(404).json({ error: 'Product not found'})
+    return res.send(200).json(product)
   } catch(err) {
-    res.status(500).json({ error: 'Internal server error'})
+    return res.status(500).json({ error: 'Internal server error'})
   }
 }
