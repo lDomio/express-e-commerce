@@ -1,17 +1,24 @@
 import { readFile, writeFile } from 'fs/promises'
 import { randomUUID } from 'crypto'
 import { CartDto, CartProductDto, CreateCartDto } from '../dtos/cart'
+import path from 'path'
 
 export class CartManager {
     private path: string = '../carts.json'
 
+    constructor(filePath?: string) {
+        this.path = path.resolve(__dirname, filePath ?? '../carts.json')
+    }
+
     async getAll(): Promise<CartDto[]> {
         try {
             const carritos = await readFile(this.path, {encoding: 'utf-8'})
+            if (!carritos || carritos.trim() === '') {
+                return []
+            }
             return JSON.parse(carritos) as CartDto[]
-        } catch(err: any) {
-            if (err?.code === 'ENOENT') return []
-            throw err
+        } catch(err) {
+            return []
         }
     }
 
@@ -28,7 +35,7 @@ export class CartManager {
     async createCart(body: CreateCartDto): Promise<CartDto> {
         const carritos: CartDto[] = await this.getAll()
         const carrito: CartDto = {id: randomUUID() , products: body.products ?? []}
-        writeFile(this.path, JSON.stringify([...carritos, carrito]))
+        await writeFile(this.path, JSON.stringify([...carritos, carrito]))
         return carrito
     }
 

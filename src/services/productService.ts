@@ -1,13 +1,25 @@
 import { readFile, writeFile } from 'fs/promises'
 import { CreateProductDto, ProductDto, UpdateProductDto } from '../dtos/product'
 import { randomUUID } from 'crypto'
+import path from 'path'
 
 export class ProductManager {
     private path: string = '../products.json'
 
+    constructor(filePath?: string) {
+        this.path = path.resolve(__dirname, filePath ?? '../products.json')
+    }
+
     async getAll(): Promise<ProductDto[]> {
-        const productos = await readFile(this.path, {encoding: 'utf-8'})
-        return JSON.parse(productos) as ProductDto[]
+        try {
+            const productos = await readFile(this.path, {encoding: 'utf-8'})
+            if (!productos || productos.trim() === '') {
+                return []
+            }
+            return JSON.parse(productos) as ProductDto[]
+        } catch (error) {
+            return []
+        }
     }
 
     async getOne(pid: string): Promise<ProductDto> {

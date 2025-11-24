@@ -8,8 +8,8 @@ export async function getOneById(req: Request, res: Response) {
   try {
     const { cid } = req.params
     const cart = await cm.getOne(cid)
-    if (!cart) res.send(400).json({ error: 'Bussiness logic error'}) 
-    return res.send(200).json(cart)
+    if (!cart) return res.status(400).json({ error: 'Bussiness logic error'}) 
+    return res.status(200).json(cart)
   } catch(err) {
     return res.status(500).json({ error: 'Internal server error'})
   }
@@ -17,11 +17,12 @@ export async function getOneById(req: Request, res: Response) {
 
 export async function createCart(req: Request, res: Response) {
   try {
-    const body: CreateCartDto = req.body
+    const body = req.body as CreateCartDto
     const cart: CartDto = await cm.createCart(body)
-    if (!cart) res.send(400).json({ error: 'Bussiness logic error'})
-    return res.send(201).json(cart)
+    if (!cart) return res.status(400).json({ error: 'Bussiness logic error'})
+    return res.status(201).json(cart)
   } catch(err) {
+    console.error('createCart error:', err)
     return res.status(500).json({ error: 'Internal server error'})
   }
 }
@@ -30,8 +31,8 @@ export async function addProductToCart(req: Request, res: Response) {
   try {
     const { cid, pid } = req.params
     const cart = await cm.addProductToCart(cid, pid)
-    if (!cart) res.send(400).json({ error: 'Bussiness logic error'})
-    return res.send(201).json(cart)
+    if (!cart) return res.status(400).json({ error: 'Bussiness logic error'})
+    return res.status(201).json(cart)
   } catch(err) {
     return res.status(500).json({ error: 'Internal server error'})
   }
