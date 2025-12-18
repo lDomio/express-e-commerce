@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "name": "entrega-1",
   "version": "1.0.0",
   "main": "index.js",
@@ -11,9 +12,15 @@
   "description": "",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "express": "^5.1.0"
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "reflect-metadata": "^0.2.2",
+    "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
     "tsx": "^4.20.6"
   }
 }
