@@ -1,0 +1,139 @@
+<div class="container">
+    <h1>Crear Producto</h1>
+    <form id="productForm">
+        <div class="form-group">
+            <label for="title">Título:</label>
+            <input type="text" id="title" name="title" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="description">Descripción:</label>
+            <textarea id="description" name="description" rows="4" required></textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="code">Código:</label>
+            <input type="text" id="code" name="code" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="price">Precio:</label>
+            <input type="number" id="price" name="price" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="stock">Stock:</label>
+            <input type="number" id="stock" name="stock" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="category">Categoría:</label>
+            <input type="text" id="category" name="category" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="thumbnails">Thumbnails (URLs separadas por comas):</label>
+            <input type="text" id="thumbnails" name="thumbnails" placeholder="url1, url2, url3">
+        </div>
+        
+        <button type="submit">Crear Producto</button>
+    </form>
+
+    <div id="message"></div>
+    
+    <div id="productList">
+        {{#if products}}
+            {{#each products}}
+                <div class="product-item" data-id="{{this.id}}">
+                    <h3>{{this.title}}</h3>
+                    <p>Precio: ${{this.price}}</p>
+                    <p>Código: {{this.code}}</p>
+                    <button onclick="deleteProduct('{{this.id}}')">Eliminar</button>
+                </div>
+            {{/each}}
+        {{else}}
+            <p>No hay productos disponibles</p>
+        {{/if}}
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+
+    socket.on('producto_nuevo', (product) => {
+        const productList = document.getElementById('productList');
+        const productDiv = document.createElement('div');
+        productDiv.className = 'product-item';
+        productDiv.setAttribute('data-id', product.id);
+        productDiv.innerHTML = `
+            <h3>${product.title}</h3>
+            <p>Precio: $${product.price}</p>
+            <p>Código: ${product.code}</p>
+            <button onclick="deleteProduct('${product.id}')">Eliminar</button>
+        `;
+        productList.appendChild(productDiv);
+    });
+
+    socket.on('producto_eliminado', (productId) => {
+        const productElement = document.querySelector(`[data-id="${productId}"]`);
+        if (productElement) {
+            productElement.remove();
+        }
+    });
+
+    async function deleteProduct(id) {
+        try {
+            const response = await fetch(`/api/products/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = {
+            title: document.getElementById('title').value,
+            description: document.getElementById('description').value,
+            code: document.getElementById('code').value,
+            price: parseFloat(document.getElementById('price').value),
+            stock: parseInt(document.getElementById('stock').value),
+            category: document.getElementById('category').value,
+            thumbnails: document.getElementById('thumbnails').value
+                ? document.getElementById('thumbnails').value.split(',').map(url => url.trim())
+                : []
+        };
+
+        try {
+            const response = await fetch('/api/products', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+            const messageDiv = document.getElementById('message');
+
+            if (response.ok) {
+                messageDiv.className = 'message success';
+                messageDiv.textContent = 'Producto creado exitosamente!';
+                document.getElementById('productForm').reset();
+            } else {
+                messageDiv.className = 'message error';
+                messageDiv.textContent = `Error: ${data.message || 'No se pudo crear el producto'}`;
+            }
+        } catch (error) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = 'message error';
+            messageDiv.textContent = `Error: ${error.message}`;
+        }
+    });
+</script>

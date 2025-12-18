@@ -1,13 +1,13 @@
-import { Request, Response } from "express"
-import { CartDto, CreateCartDto } from "../dtos/cart"
-import { CartManager } from "../services/cartService"
+import type { Request, Response } from "express"
+import { CartDto, type CreateCartDto } from "../dtos/cart.js"
+import { CartManager } from "../services/cartService.js"
 
 const cm = new CartManager()
 
 export async function getOneById(req: Request, res: Response) {
   try {
     const { cid } = req.params
-    const cart = await cm.getOne(cid)
+    const cart = await cm.getOne(cid!)
     if (!cart) return res.status(400).json({ error: 'Bussiness logic error'}) 
     return res.status(200).json(cart)
   } catch(err) {
@@ -30,7 +30,7 @@ export async function createCart(req: Request, res: Response) {
 export async function addProductToCart(req: Request, res: Response) {
   try {
     const { cid, pid } = req.params
-    const cart = await cm.addProductToCart(cid, pid)
+    const cart = await cm.addProductToCart(cid!, pid!)
     if (!cart) return res.status(400).json({ error: 'Bussiness logic error'})
     return res.status(201).json(cart)
   } catch(err) {

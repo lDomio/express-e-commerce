@@ -1,7 +1,10 @@
 import { readFile, writeFile } from 'fs/promises'
 import { randomUUID } from 'crypto'
-import { CartDto, CartProductDto, CreateCartDto } from '../dtos/cart'
+import { CartDto, CartProductDto, type CreateCartDto } from '../dtos/cart.js'
 import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export class CartManager {
     private path: string = '../carts.json'
@@ -45,7 +48,7 @@ export class CartManager {
 
         if (!carrito) return null
 
-        const existeProd = carrito.products.find( product => product.product == pid )
+        const existeProd = carrito.products.find( (product: any) => product.product == pid )
         if (existeProd) existeProd.quantity = (existeProd.quantity ?? 0) + 1 
         else {
             const prod: CartProductDto = { product: pid, quantity: 1 }
