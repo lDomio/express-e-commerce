@@ -1,14 +1,13 @@
 import { Router } from 'express'
-import * as productController from '../controllers/productController.js'
-
+import { ProductController } from '../controllers/productController.js'
 export const productRoutes = Router()
 
-productRoutes.get('/', productController.getAll)
+productRoutes.get('/', ProductController.getAll)
 
-productRoutes.get('/:pid', productController.getOneById)
+productRoutes.get('/:pid', ProductController.getOneById)
 
-productRoutes.post('/', productController.createProduct)
+productRoutes.post('/', ProductController.createProduct)
 
-productRoutes.put('/:pid', productController.updateProduct)
+productRoutes.put('/:pid', ProductController.updateProduct)
 
-productRoutes.delete('/:pid', productController.deleteProduct)
+productRoutes.delete('/:pid', ProductController.deleteProduct)

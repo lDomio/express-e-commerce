@@ -15,10 +15,15 @@
     // "types": ["node"],
     // and npm install -D @types/node
 
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+
     // Other Outputs
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "declaration": false,
+    "declarationMap": false,
     "sourceMap": true,
-    "declaration": true,
-    "declarationMap": true,
 
     // Stricter Typechecking Options
     "noUncheckedIndexedAccess": true,
@@ -42,5 +47,7 @@
     "skipLibCheck": true,
     "experimentalDecorators": true, 
     "emitDecoratorMetadata": true,
-  }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules"]
 }

@@ -1,63 +1,116 @@
-import { readFile, writeFile } from 'fs/promises'
 import { type CreateProductDto, ProductDto, type UpdateProductDto } from '../dtos/product.js'
-import { randomUUID } from 'crypto'
-import path from 'path'
-import { fileURLToPath } from 'url'
-import { WebsocketService } from './websocketsService.js'
+import type { Model } from 'mongoose'
+import { ProductModel, type IProduct } from '../models/product.model.js'
+import { plainToInstance } from 'class-transformer'
+import { WebsocketService } from './websocketsService.js';
+import { SocketEvents } from '../enums/socketEnum.js';
+import { QueryParamsDto, type PaginatedResponse } from '../dtos/queryParams.js';
 
 export class ProductManager {
-    private path: string = '../products.json'
+    private model: Model<IProduct>;
 
-    constructor(filePath?: string) {
-        const __dirname = path.dirname(fileURLToPath(import.meta.url))
-        this.path = path.resolve(__dirname, filePath ?? '../products.json')
+    constructor(model: Model<IProduct>) {
+        this.model = model
     }
 
-    async getAll(): Promise<ProductDto[]> {
+    async getAll(queryParams: QueryParamsDto): Promise<PaginatedResponse<ProductDto>> {
         try {
-            const productos = await readFile(this.path, {encoding: 'utf-8'})
-            if (!productos || productos.trim() === '') {
-                return []
+            const resultado = await this.model.aggregate<{
+              metadata: Array<{
+                totalProducts: number
+                totalPages: number
+                hasPrevPage: boolean
+                hasNextPage: boolean
+              }>
+              data: ProductDto[]
+            }>([
+                { $match: queryParams.query ? { category: queryParams.query } : {}},
+                { $facet: {
+                    metadata: [
+                        {$count: 'totalProducts'},
+                        {$addFields: 
+                            { 
+                                totalPages: {$ceil: {$divide: ['$totalProducts', queryParams.limit]}},
+                                hasPrevPage: {$gt: [queryParams.page, 1]},
+                                hasNextPage: {$gt: ['$totalProducts', {$multiply: [queryParams.page, queryParams.limit]}]},
+                            }
+                        }
+                    ],
+                    data: [
+                        { $skip: (queryParams.page - 1) * queryParams.limit },
+                        { $limit: queryParams.limit },
+                        { $sort: { price: queryParams.order === 'ASC' ? 1 : -1 } }
+                    ]
+                }},
+                {
+                    $addFields: {
+                        metadata: {
+                            $cond: [
+                                { $eq: [{ $size: '$metadata' }, 0] },
+                                [{ totalProducts: 0, totalPages: 0, hasPrevPage: false, hasNextPage: false }],
+                                '$metadata'
+                            ]
+                        }
+                    }
+                }
+            ])
+    
+            if (!resultado[0]) {
+                throw new Error('Failed to aggregate products')
             }
-            return JSON.parse(productos) as ProductDto[]
-        } catch (error) {
-            return []
+            
+            const { metadata, data } = resultado[0]
+            const productosModel = plainToInstance(ProductDto, data)
+            return {
+                status: 'success',
+                payload: productosModel,
+                prevPage: metadata[0]?.hasPrevPage ? queryParams.page - 1 : 1,
+                nextPage: metadata[0]?.hasNextPage ? queryParams.page + 1 : metadata[0]!.totalPages,
+                page: queryParams.page,
+                totalPages: metadata[0]?.totalPages ?? 0,
+                hasPrevPage: metadata[0]?.hasPrevPage ?? false,
+                hasNextPage: metadata[0]?.hasNextPage ?? false
+            }
+        } catch(err) {
+            return {
+                status: 'failed',
+                payload: [],
+                prevPage: 0,
+                nextPage: 0,
+                page: 0,
+                totalPages: 0,
+                hasPrevPage: false,
+                hasNextPage: false
+            }
         }
     }
 
     async getOne(pid: string): Promise<ProductDto> {
-        const productos: ProductDto[]  = await this.getAll()
-        const producto = productos.find( prod => prod.id == pid)
-        if (!producto) throw new Error()
-        // cuando el cliente se conecta tengo que asignarle un id en ws y tengo que ser capaz de recuperarlo
-        // hacer un login que le asigne un uuid al req.cookie
-        // WebsocketService.getInstance()?.emitToClient()
-        return producto
+        const producto = await this.model.findById(pid)
+        if (!producto) throw new Error('Product not found')
+        return plainToInstance(ProductDto, producto)
     }
 
     async addProduct(body: CreateProductDto): Promise<ProductDto> {
-        const productos: ProductDto[] = await this.getAll()
-        const nuevoProducto: ProductDto = {id: randomUUID(), ...body}
-        const data = JSON.stringify([...productos, nuevoProducto])
-        writeFile(this.path, data, 'utf-8')
+        const nuevoProductoModel = await this.model.create(body)
+        const nuevoProducto = plainToInstance(ProductDto, nuevoProductoModel) 
+        WebsocketService.getInstance()?.emitToAll(SocketEvents.PRODUCTO_NUEVO, nuevoProducto)
         return nuevoProducto
     }
 
     async updateProduct(pid: string, body: UpdateProductDto): Promise<ProductDto> {
-        const productos: ProductDto[] = await this.getAll()
-        const indiceProductoActualizar = productos.findIndex( prod => prod.id === pid)
-        const producto: ProductDto = await this.getOne(pid)
-        const productoActualizado: ProductDto = {...producto, ...body}
-        productos[indiceProductoActualizar] = productoActualizado
-        writeFile(this.path, JSON.stringify(productos), 'utf-8')
-        return productoActualizado
+        const productoActualizado = await this.model.findByIdAndUpdate(pid, body, {new: true})
+        if (!productoActualizado) throw new Error('Product not found')
+        return plainToInstance(ProductDto, productoActualizado)
     }
 
     async deleteProduct(pid: string): Promise<ProductDto> {
-        const productos = await this.getAll()
-        const updatedProductos = productos.filter(prod => prod.id !== pid)
-        const producto = productos.find(prod => prod.id === pid) || {} as ProductDto
-        writeFile(this.path, JSON.stringify(updatedProductos), 'utf-8')
-        return producto
+        const productoEliminadoModel = await this.model.findByIdAndDelete(pid)
+        if (!productoEliminadoModel) throw new Error('Product not found')
+        const productoEliminado = plainToInstance(ProductDto, productoEliminadoModel)
+        WebsocketService.getInstance()?.emitToAll(SocketEvents.PRODUCTO_ELIMINADO, productoEliminado.id)
+        return productoEliminado
     }
 }
+
+export const ProductService = new ProductManager(ProductModel)

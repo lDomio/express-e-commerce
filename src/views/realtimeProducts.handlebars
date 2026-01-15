@@ -1,5 +1,10 @@
 <div class="container">
     <h1>Crear Producto</h1>
+    
+    <div class="navigation-buttons" style="margin-bottom: 20px;">
+        <button onclick="createCart()" class="btn-nav" style="background-color: #4CAF50;">Crear Carrito</button>
+    </div>
+    
     <form id="productForm">
         <div class="form-group">
             <label for="title">Título:</label>
@@ -45,10 +50,12 @@
         {{#if products}}
             {{#each products}}
                 <div class="product-item" data-id="{{this.id}}">
-                    <h3>{{this.title}}</h3>
+                    <h3>{{this.name}}</h3>
                     <p>Precio: ${{this.price}}</p>
                     <p>Código: {{this.code}}</p>
                     <button onclick="deleteProduct('{{this.id}}')">Eliminar</button>
+                    <button onclick="viewProduct('{{this.id}}')">Ver Detalle</button>
+                    <button onclick="addToCart('{{this.id}}')" style="background-color: #FF9800;">Agregar al Carrito</button>
                 </div>
             {{/each}}
         {{else}}
@@ -67,7 +74,7 @@
         productDiv.className = 'product-item';
         productDiv.setAttribute('data-id', product.id);
         productDiv.innerHTML = `
-            <h3>${product.title}</h3>
+            <h3>${product.name}</h3>
             <p>Precio: $${product.price}</p>
             <p>Código: ${product.code}</p>
             <button onclick="deleteProduct('${product.id}')">Eliminar</button>
@@ -95,14 +102,70 @@
         }
     }
 
+    function viewProduct(productId) {
+        window.location.href = `/api/views/products/${productId}`;
+    }
+
+    async function createCart() {
+        try {
+            const response = await fetch('/api/carts/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ products: [] })
+            });
+
+            if (response.ok) {
+                const cart = await response.json();
+                alert(`Carrito creado exitosamente! ID: ${cart.id || cart._id}`);
+                // Guardar el ID del carrito en localStorage para usarlo después
+                localStorage.setItem('currentCartId', cart.id || cart._id);
+            } else {
+                alert('Error al crear el carrito');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error al crear el carrito');
+        }
+    }
+
+    async function addToCart(productId) {
+        let cartId = localStorage.getItem('currentCartId');
+        
+        if (!cartId) {
+            cartId = prompt('Ingresa el ID del carrito:');
+            if (!cartId) return;
+        }
+
+        try {
+            const response = await fetch(`/api/carts/${cartId}/products/${productId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                alert('Producto agregado al carrito exitosamente!');
+            } else {
+                alert('Error al agregar el producto al carrito');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error al agregar el producto al carrito');
+        }
+    }
+
     document.getElementById('productForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         
         const formData = {
-            title: document.getElementById('title').value,
+            name: document.getElementById('title').value,
             description: document.getElementById('description').value,
             code: document.getElementById('code').value,
             price: parseFloat(document.getElementById('price').value),
+            status: true,
             stock: parseInt(document.getElementById('stock').value),
             category: document.getElementById('category').value,
             thumbnails: document.getElementById('thumbnails').value

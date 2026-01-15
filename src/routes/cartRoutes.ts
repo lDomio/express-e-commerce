@@ -1,10 +1,18 @@
 import { Router } from 'express'
-import * as cartController from '../controllers/cartController.js'
+import { CartController } from '../controllers/cartController.js'
 
 export const cartRoutes = Router()
 
-cartRoutes.get('/:cid', cartController.getOneById)
+cartRoutes.get('/:cid', CartController.getOneById)
 
-cartRoutes.post('/', cartController.createCart)
+cartRoutes.delete('/:cid', CartController.clearCart)
 
-cartRoutes.post('/:cid/product/:pid', cartController.addProductToCart)
+cartRoutes.post('/', CartController.createCart)
+
+cartRoutes.post('/:cid/products/:pid', CartController.addProductToCart)
+
+cartRoutes.put('/:cid', CartController.addProductsArrayToCart)
+
+cartRoutes.put('/:cid/products/:pid', CartController.updateProductQuantityInCart)
+
+cartRoutes.delete('/:cid/products/:pid', CartController.clearCart)

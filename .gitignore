@@ -1,2 +1,8 @@
 node_modules
 .vscode
+.env
+dist/
+build/
+*.js.map
+*.js
+*.d.ts

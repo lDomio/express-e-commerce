@@ -1,16 +1,11 @@
-import { Expose } from "class-transformer";
-import { BaseDto } from "./cart.js";
+import { Expose, Transform } from "class-transformer";
 import { IsArray, IsBoolean, IsNotEmpty, IsNumber, IsString } from "class-validator";
 
-export class ProductDto extends BaseDto {
+export class BaseProductDto {
     @Expose()
     @IsString()
     @IsNotEmpty()
-    id!: string;
-    @Expose()
-    @IsString()
-    @IsNotEmpty()
-    title!: string;
+    name!: string;
     @Expose()
     @IsString()
     description!: string;
@@ -39,5 +34,14 @@ export class ProductDto extends BaseDto {
     thumbnails!: string[];
 }
 
-export type CreateProductDto = Omit<ProductDto, 'id'>
-export type UpdateProductDto = Partial<CreateProductDto>
+export class ProductDto extends BaseProductDto {
+    @Expose()
+    @IsString()
+    @IsNotEmpty()
+    @Transform(({ obj }) => obj._id?.toString())
+    id!: string;
+}
+
+export class CreateProductDto extends BaseProductDto { }
+export class UpdateProductDto implements Partial<BaseProductDto> { }
+    

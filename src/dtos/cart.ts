@@ -1,28 +1,31 @@
-import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
-import { Expose, plainToInstance, type ClassConstructor } from 'class-transformer';
+import { IsString, IsNotEmpty, IsArray, IsNumber, IsOptional } from 'class-validator';
+import { Expose, Transform, Type } from 'class-transformer';
 
-export abstract class BaseDto {
-    static transform<T>(this: ClassConstructor<T>, data: any): T {
-        return plainToInstance(this, data, {
-            excludeExtraneousValues: true,
-            exposeDefaultValues: true
-        })
-    }
+class BaseCartDto {
+    @Expose()
+    @IsArray()
+    @Type(() => CartProductDto)
+    products: CartProductDto[] = [];
 }
-export class CartDto extends BaseDto {
+
+export class CartDto extends BaseCartDto {
     @Expose()
     @IsString()
     @IsNotEmpty()
+    @Transform(({ obj }) => obj._id?.toString())
     id!: string;
-    
-    @Expose()
-    @IsString()
-    products!: CartProductDto[];
 }
 
-export type CreateCartDto = Omit<CartDto, 'id'>
+export class CreateCartDto extends BaseCartDto {}
 
-export class CartProductDto extends BaseDto {
-    product!: string;
-    quantity?: number; 
+export class CartProductDto {
+    @Expose()
+    @IsString()
+    @IsNotEmpty()
+    productId!: string;
+
+    @Expose()
+    @IsNumber()
+    @IsOptional()
+    quantity?: number;
 }

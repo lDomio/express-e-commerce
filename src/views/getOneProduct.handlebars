@@ -1,0 +1,87 @@
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <img src="{{product.image}}" class="card-img-top" alt="{{product.name}}">
+                <div class="card-body">
+                    <h1 class="card-title">{{product.name}}</h1>
+                    <p class="text-muted">CODE: {{product.code}}</p>
+                    
+                    <div class="mb-3">
+                        <h3 class="text-success">${{product.price}}</h3>
+                        <p class="text-secondary">Stock disponible: {{product.stock}}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h5>Descripción</h5>
+                        <p>{{product.description}}</p>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6>Categoría</h6>
+                            <p>{{product.category}}</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6>Estado</h6>
+                        <span class="badge {{#if product.status}}bg-success{{else}}bg-danger{{/if}}">
+                            {{#if product.statis}}Activo{{else}}Inactivo{{/if}}
+                        </span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" id="addToCartBtn">Agregar al carrito</button>
+                        <a href="/api/views/products" class="btn btn-secondary">Volver</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('addToCartBtn').addEventListener('click', async () => {
+  const productId = '{{product._id}}'
+  
+  try {
+    let cartId = localStorage.getItem('cartId')
+    
+    // Si no hay carrito, crear uno
+    if (!cartId) {
+      const createCartRes = await fetch('/api/carts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      })
+      
+      const createCartData = await createCartRes.json()
+      if (createCartData.status === 'failed') {
+        alert('Error al crear el carrito')
+        return
+      }
+      
+      cartId = createCartData._id
+      localStorage.setItem('cartId', cartId)
+    }
+    
+    // Agregar producto al carrito
+    const addProductRes = await fetch(`/api/carts/${cartId}/products/${productId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    
+    const addProductData = await addProductRes.json()
+    if (addProductData.status === 'failed') {
+      alert('Error al agregar al carrito')
+      return
+    }
+    
+    alert('Producto agregado al carrito')
+  } catch(err) {
+    console.error('Error:', err)
+    alert('Error al agregar al carrito')
+  }
+})
+</script>

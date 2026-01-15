@@ -1,0 +1,138 @@
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-10 offset-md-1">
+            <h1 class="mb-4">Mi Carrito</h1>
+
+            {{#if payload}}
+                {{#if payload.length}}
+                    <div class="table-responsive mb-4">
+                        <table class="table table-striped">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Precio</th>
+                                    <th>Cantidad</th>
+                                    <th>Subtotal</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each payload}}
+                                <tr>
+                                    <td>
+                                        {{#if this.product.name}}
+                                            {{this.product.name}}
+                                        {{else}}
+                                            Producto no disponible
+                                        {{/if}}
+                                    </td>
+                                    <td>
+                                        {{#if this.product.price}}
+                                            ${{this.product.price}}
+                                        {{else}}
+                                            N/A
+                                        {{/if}}
+                                    </td>
+                                    <td>{{this.quantity}}</td>
+                                    <td>
+                                        {{#if this.product.price}}
+                                            ${{multiply this.product.price this.quantity}}
+                                        {{else}}
+                                            N/A
+                                        {{/if}}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-danger deleteBtn" data-product-id="{{this.product._id}}">
+                                            Eliminar
+                                        </button>
+                                    </td>
+                                </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-8">
+                            <a href="/products" class="btn btn-secondary">Continuar comprando</a>
+                            <button class="btn btn-danger ms-2" id="clearCartBtn">Vaciar carrito</button>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">Resumen</h5>
+                                    <p>Total productos: <strong>{{payload.length}}</strong></p>
+                                    <hr>
+                                    <h4 class="text-success">Total: $<span id="totalPrice">0</span></h4>
+                                    <button class="btn btn-primary w-100 mt-3">Proceder al pago</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {{else}}
+                    <div class="alert alert-info" role="alert">
+                        <h4 class="alert-heading">Carrito vacío</h4>
+                        <p>Tu carrito no tiene productos. <a href="/products" class="alert-link">Vuelve a la tienda</a></p>
+                    </div>
+                {{/if}}
+            {{else}}
+                <div class="alert alert-warning" role="alert">
+                    No hay carrito disponible. <a href="/products" class="alert-link">Crea uno nuevo</a>
+                </div>
+            {{/if}}
+        </div>
+    </div>
+</div>
+
+<script>
+
+// Eliminar producto del carrito
+document.querySelectorAll('.deleteBtn').forEach(btn => {
+  btn.addEventListener('click', async (e) => {
+    const productId = e.target.getAttribute('data-product-id')
+    const cartId = '{{cartId}}'
+    
+    if (!confirm('¿Estás seguro de que deseas eliminar este producto?')) return
+    
+    try {
+      const res = await fetch(`/api/carts/${cartId}/products/${productId}`, {
+        method: 'DELETE'
+      })
+      
+      const data = await res.json()
+      if (data.status === 'success') {
+        location.reload()
+      } else {
+        alert('Error al eliminar producto')
+      }
+    } catch(err) {
+      console.error('Error:', err)
+      alert('Error al eliminar producto')
+    }
+  })
+})
+
+// Vaciar carrito
+document.getElementById('clearCartBtn')?.addEventListener('click', async () => {
+  const cartId = '{{cartId}}'
+  
+  if (!confirm('¿Deseas vaciar el carrito completo?')) return
+  
+  try {
+    const res = await fetch(`/api/carts/${cartId}`, {
+      method: 'DELETE'
+    })
+    
+    const data = await res.json()
+    if (data.status === 'success') {
+      location.reload()
+    } else {
+      alert('Error al vaciar carrito')
+    }
+  } catch(err) {
+    console.error('Error:', err)
+    alert('Error al vaciar carrito')
+  }
+})
+
+</script>
